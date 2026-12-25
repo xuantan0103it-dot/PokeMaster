@@ -1,0 +1,20 @@
+# Unity
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Bb]uild/
+/[Bb]uilds/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+*.csproj
+*.sln
+*.slnx
+*.log
+
+# Node
+node_modules/
+/admin/dist/
+
+# Secrets & local database
+.env
+/server/mongodb_data/

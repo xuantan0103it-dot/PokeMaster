@@ -1,0 +1,1135 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pokedaichien - Trình Xem 3D Hiệu Ứng & Kỹ Năng Pokémon (VFX + Animation)</title>
+<style>
+:root {
+    --bg-dark: #050814;
+    --bg-panel: #0d1326;
+    --border: rgba(56, 189, 248, 0.25);
+    --accent: #38bdf8;
+    --gold: #fbbf24;
+    --pink: #f472b6;
+    --green: #34d399;
+    --purple: #c084fc;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: radial-gradient(circle at 50% 0%, #1a1040 0%, var(--bg-dark) 60%);
+    color: var(--text);
+    min-height: 100vh;
+    padding-bottom: 70px;
+}
+header {
+    background: rgba(8, 12, 26, 0.94);
+    backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 24px;
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.55);
+}
+.hdr-inner {
+    max-width: 1650px;
+    margin: 0 auto;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+h1 {
+    font-size: 1.45rem;
+    font-weight: 800;
+    background: linear-gradient(90deg, #38bdf8, #c084fc, #fbbf24);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+.subtitle { color: var(--muted); font-size: 0.85rem; margin-top: 3px; }
+.stats { display: flex; gap: 8px; flex-wrap: wrap; }
+.pill {
+    background: rgba(30, 41, 59, 0.85);
+    border: 1px solid rgba(255,255,255,0.1);
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 600;
+}
+.pill b { color: var(--gold); }
+
+.controls {
+    max-width: 1650px;
+    margin: 18px auto 12px;
+    padding: 0 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+.tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+.tab-btn {
+    background: rgba(17, 24, 39, 0.9);
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    color: #cbd5e1;
+    padding: 8px 14px;
+    border-radius: 10px;
+    cursor: pointer;
+    font-size: 0.82rem;
+    font-weight: 600;
+    transition: all 0.2s;
+}
+.tab-btn:hover { border-color: var(--accent); color: #fff; transform: translateY(-1px); }
+.tab-btn.active {
+    background: linear-gradient(135deg, #0284c7, #7c3aed);
+    border-color: #38bdf8;
+    color: #fff;
+    box-shadow: 0 0 16px rgba(56, 189, 248, 0.35);
+}
+
+.toolbar {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+}
+.search-wrap {
+    flex: 1;
+    min-width: 260px;
+    max-width: 520px;
+    position: relative;
+}
+.search-wrap input {
+    width: 100%;
+    padding: 10px 14px 10px 38px;
+    border-radius: 10px;
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    background: rgba(15, 23, 42, 0.9);
+    color: #fff;
+    font-size: 0.88rem;
+    outline: none;
+}
+.search-wrap input:focus { border-color: var(--accent); }
+.search-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); opacity: 0.7; }
+.status-text { color: var(--muted); font-size: 0.84rem; }
+
+main { max-width: 1650px; margin: 0 auto; padding: 8px 24px; }
+.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
+    gap: 16px;
+}
+.card {
+    background: linear-gradient(180deg, rgba(17, 24, 39, 0.92), rgba(10, 15, 30, 0.96));
+    border: 1px solid rgba(148, 163, 184, 0.16);
+    border-radius: 14px;
+    overflow: hidden;
+    cursor: pointer;
+    transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
+    display: flex;
+    flex-direction: column;
+}
+.card:hover {
+    transform: translateY(-4px);
+    border-color: var(--accent);
+    box-shadow: 0 10px 28px rgba(56, 189, 248, 0.22);
+}
+.thumb {
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    background: #060914;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.thumb img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.25s; }
+.card:hover .thumb img { transform: scale(1.06); }
+.cat-tag {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    background: rgba(5, 8, 20, 0.82);
+    border: 1px solid rgba(255,255,255,0.16);
+    padding: 3px 8px;
+    border-radius: 999px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: #e2e8f0;
+}
+.vfx-badge {
+    position: absolute;
+    bottom: 8px;
+    right: 8px;
+    background: rgba(124, 58, 237, 0.88);
+    padding: 2px 7px;
+    border-radius: 6px;
+    font-size: 0.68rem;
+    font-weight: 700;
+}
+.card-body { padding: 11px 12px; display: flex; flex-direction: column; gap: 4px; flex: 1; }
+.fx-title {
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: #f8fafc;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.fx-poke { font-size: 0.76rem; color: #38bdf8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fx-meta {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.72rem;
+    color: var(--muted);
+    margin-top: 4px;
+    padding-top: 6px;
+    border-top: 1px solid rgba(255,255,255,0.06);
+}
+
+.pagination {
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+    margin-top: 24px;
+    flex-wrap: wrap;
+}
+.page-btn {
+    background: #111827;
+    border: 1px solid #334155;
+    color: #e2e8f0;
+    padding: 7px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 0.82rem;
+    font-weight: 600;
+}
+.page-btn.active { background: #0284c7; border-color: #38bdf8; color: #fff; }
+.page-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+/* 3D MODAL VIEWER */
+.viewer-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: #040712;
+    z-index: 200;
+    flex-direction: column;
+}
+.viewer-overlay.active { display: flex; }
+.v-topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 18px;
+    background: rgba(10, 15, 32, 0.94);
+    border-bottom: 1px solid var(--border);
+    gap: 10px;
+    flex-wrap: wrap;
+}
+.v-title-box { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.live-pill {
+    background: linear-gradient(90deg, #10b981, #06b6d4);
+    color: #04131c;
+    font-weight: 800;
+    font-size: 0.72rem;
+    padding: 3px 9px;
+    border-radius: 6px;
+}
+.v-title { font-size: 1.05rem; font-weight: 800; color: #fff; }
+.v-sub { font-size: 0.78rem; color: var(--muted); }
+.v-actions { display: flex; gap: 7px; flex-wrap: wrap; align-items: center; }
+.btn {
+    background: #1e293b;
+    border: 1px solid #475569;
+    color: #e2e8f0;
+    padding: 6px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 0.78rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: all 0.15s;
+}
+.btn:hover { background: #334155; border-color: #38bdf8; color: #fff; }
+.btn.active { background: #0284c7; border-color: #38bdf8; color: #fff; }
+.btn.danger { background: #991b1b; border-color: #ef4444; color: #fff; }
+.btn.dl { background: #047857; border-color: #10b981; color: #fff; }
+
+.v-stage {
+    flex: 1;
+    position: relative;
+    overflow: hidden;
+    background: radial-gradient(circle at 50% 45%, #161d3a 0%, #050814 75%);
+}
+#glCanvas { width: 100%; height: 100%; display: block; cursor: grab; }
+#glCanvas:active { cursor: grabbing; }
+
+.v-side-deck {
+    position: absolute;
+    top: 14px;
+    left: 14px;
+    width: 268px;
+    max-height: calc(100% - 90px);
+    overflow-y: auto;
+    background: rgba(8, 12, 26, 0.86);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(56, 189, 248, 0.28);
+    border-radius: 12px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+.deck-sec-title {
+    font-size: 0.73rem;
+    font-weight: 800;
+    color: #38bdf8;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    margin-bottom: 4px;
+}
+.anim-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.anim-btn {
+    background: rgba(30, 41, 59, 0.9);
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    color: #e2e8f0;
+    padding: 7px 6px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 0.74rem;
+    font-weight: 700;
+    text-align: center;
+    transition: all 0.15s;
+}
+.anim-btn:hover { border-color: #38bdf8; color: #fff; }
+.anim-btn.active {
+    background: linear-gradient(135deg, #7c3aed, #0284c7);
+    border-color: #38bdf8;
+    color: #fff;
+    box-shadow: 0 0 12px rgba(124, 58, 237, 0.45);
+}
+.tint-row { display: flex; flex-wrap: wrap; gap: 5px; }
+.tint-btn {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    border: 2px solid rgba(255,255,255,0.25);
+    cursor: pointer;
+    transition: transform 0.15s;
+}
+.tint-btn:hover { transform: scale(1.15); }
+.tint-btn.active { border-color: #fff; box-shadow: 0 0 10px #fff; transform: scale(1.15); }
+
+.speed-row { display: flex; gap: 5px; }
+.speed-row .btn { flex: 1; padding: 5px 4px; text-align: center; font-size: 0.73rem; }
+
+.v-hint {
+    position: absolute;
+    bottom: 62px;
+    right: 14px;
+    background: rgba(8, 12, 26, 0.8);
+    border: 1px solid rgba(255,255,255,0.12);
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-size: 0.74rem;
+    color: #cbd5e1;
+    pointer-events: none;
+}
+.v-loader {
+    position: absolute;
+    inset: 0;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    background: rgba(5, 8, 20, 0.65);
+    font-size: 1rem;
+    font-weight: 700;
+    color: #38bdf8;
+    pointer-events: none;
+}
+.v-loader.show { display: flex; }
+
+.quick-bar {
+    background: rgba(8, 12, 26, 0.96);
+    border-top: 1px solid var(--border);
+    padding: 8px 14px;
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    white-space: nowrap;
+}
+.q-item {
+    background: #111827;
+    border: 1px solid #334155;
+    color: #cbd5e1;
+    padding: 5px 11px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 0.76rem;
+    font-weight: 600;
+    flex-shrink: 0;
+}
+.q-item.active { background: #0284c7; border-color: #38bdf8; color: #fff; }
+</style>
+</head>
+<body>
+
+<header>
+    <div class="hdr-inner">
+        <div>
+            <h1>⚡ POKEDAICHIEN — TRÌNH XEM 3D HIỆU ỨNG & KỸ NĂNG POKÉMON (VFX)</h1>
+            <div class="subtitle">Khám phá toàn bộ 518 mô hình 3D Hiệu Ứng Chiêu Thức trích xuất từ game kèm Animation tung chiêu 60 FPS, Shader phát sáng UE3 & Hạt năng lượng 3D</div>
+        </div>
+        <div class="stats">
+            <div class="pill">Tổng Hiệu Ứng 3D: <b>518</b></div>
+            <div class="pill">6 Chế Độ Animation 3D</div>
+            <div class="pill">100% Offline WebGL</div>
+        </div>
+    </div>
+</header>
+
+<div class="controls">
+    <div class="tabs">
+        <button class="tab-btn active" onclick="setCat('all', this)">🌐 Tất Cả (518)</button>
+        <button class="tab-btn" onclick="setCat('Fire', this)">🔥 Lửa & Nổ (51)</button>
+        <button class="tab-btn" onclick="setCat('Electric', this)">⚡ Sấm Sét (22)</button>
+        <button class="tab-btn" onclick="setCat('Water_Ice', this)">❄️ Nước & Băng (38)</button>
+        <button class="tab-btn" onclick="setCat('Dragon_Dark_Psy', this)">🐉 Rồng / Ám / Siêu (129)</button>
+        <button class="tab-btn" onclick="setCat('Aura_Magic', this)">✨ Hào Quang & Pháp Trận (81)</button>
+        <button class="tab-btn" onclick="setCat('Slash_Weapon', this)">⚔️ Kiếm Khí & Trảm Kích (71)</button>
+        <button class="tab-btn" onclick="setCat('Earth_Crystal', this)">🪨 Địa Chấn & Tinh Thể (40)</button>
+        <button class="tab-btn" onclick="setCat('Other_Skill', this)">🌟 Kỹ Năng Đặc Biệt (86)</button>
+    </div>
+    <div class="toolbar">
+        <div class="search-wrap">
+            <span class="search-icon">🔍</span>
+            <input type="text" id="searchInput" placeholder="Tìm tên hiệu ứng, tên Pokémon (vd: Arceus, Pikachu, glow, luoxuan, shibei)..." oninput="applyFilters()">
+        </div>
+        <div class="status-text" id="statusText">Đang hiển thị 518 hiệu ứng 3D</div>
+    </div>
+</div>
+
+<main>
+    <div class="grid" id="fxGrid"></div>
+    <div class="pagination" id="paginationBar"></div>
+</main>
+
+<!-- 3D INTERACTIVE VFX VIEWER MODAL -->
+<div class="viewer-overlay" id="viewerOverlay">
+    <div class="v-topbar">
+        <div class="v-title-box">
+            <span class="live-pill">3D VFX LIVE</span>
+            <div>
+                <div class="v-title" id="vTitle">Hiệu Ứng 3D</div>
+                <div class="v-sub" id="vSub">...</div>
+            </div>
+        </div>
+        <div class="v-actions">
+            <button class="btn active" id="btnBlend" onclick="toggleBlend()">✨ Phát Sáng VFX</button>
+            <button class="btn" id="btnWire" onclick="toggleWire()">🕸️ Khung Dây</button>
+            <button class="btn active" id="btnSparks" onclick="toggleSparks()">🎆 Hạt Năng Lượng</button>
+            <button class="btn active" id="btnAutoRot" onclick="toggleAutoRot()">🔄 Tự Xoay 360°</button>
+            <button class="btn" onclick="resetCam()">🎯 Căn Giữa</button>
+            <a class="btn dl" id="btnDlGlb" href="#" download>⬇️ Tải .GLB</a>
+            <button class="btn danger" onclick="closeViewer()">✖ Đóng</button>
+        </div>
+    </div>
+
+    <div class="v-stage">
+        <canvas id="glCanvas"></canvas>
+
+        <div class="v-side-deck">
+            <div>
+                <div class="deck-sec-title">🎬 Animation Tung Chiêu 3D</div>
+                <div class="anim-grid">
+                    <button class="anim-btn active" data-mode="combo" onclick="setAnimMode('combo', this)">🔥 Combo Liên Hoàn</button>
+                    <button class="anim-btn" data-mode="burst" onclick="setAnimMode('burst', this)">⚡ Tung Chiêu (Burst)</button>
+                    <button class="anim-btn" data-mode="vortex" onclick="setAnimMode('vortex', this)">🌀 Xoay Năng Lượng</button>
+                    <button class="anim-btn" data-mode="pulse" onclick="setAnimMode('pulse', this)">💥 Sóng Xung Kích</button>
+                    <button class="anim-btn" data-mode="uvflow" onclick="setAnimMode('uvflow', this)">🌊 Dòng Chảy UV</button>
+                    <button class="anim-btn" data-mode="static" onclick="setAnimMode('static', this)">🧊 Tĩnh 360°</button>
+                </div>
+            </div>
+
+            <div>
+                <div class="deck-sec-title">⏱️ Tốc Độ & Điều Khiển</div>
+                <div class="speed-row">
+                    <button class="btn" onclick="setSpeed(0.5, this)">0.5x</button>
+                    <button class="btn active" onclick="setSpeed(1.0, this)">1.0x</button>
+                    <button class="btn" onclick="setSpeed(1.6, this)">1.6x</button>
+                    <button class="btn" id="btnPause" onclick="togglePause()">⏸️</button>
+                </div>
+            </div>
+
+            <div>
+                <div class="deck-sec-title">🎨 Tông Màu Hệ Nguyên Tố</div>
+                <div class="tint-row" id="tintRow">
+                    <button class="tint-btn active" title="Màu gốc của kỹ năng" style="background:conic-gradient(#38bdf8,#c084fc,#fbbf24,#ef4444,#38bdf8)" onclick="setTint(null, this)"></button>
+                    <button class="tint-btn" title="Hệ Lửa" style="background:#ff6428" onclick="setTint([1.0,0.42,0.16], this)"></button>
+                    <button class="tint-btn" title="Hệ Điện" style="background:#facc15" onclick="setTint([1.0,0.88,0.22], this)"></button>
+                    <button class="tint-btn" title="Hệ Băng / Nước" style="background:#38bdf8" onclick="setTint([0.28,0.80,1.0], this)"></button>
+                    <button class="tint-btn" title="Hệ Rồng / Hư Không" style="background:#a855f7" onclick="setTint([0.76,0.38,1.0], this)"></button>
+                    <button class="tint-btn" title="Hệ Thánh Quang" style="background:#fde68a" onclick="setTint([1.0,0.92,0.62], this)"></button>
+                    <button class="tint-btn" title="Hệ Thảo / Độc" style="background:#34d399" onclick="setTint([0.30,0.92,0.60], this)"></button>
+                    <button class="tint-btn" title="Hệ Ám / Hồng" style="background:#f43f5e" onclick="setTint([1.0,0.28,0.48], this)"></button>
+                </div>
+            </div>
+
+            <div style="font-size:0.73rem; color:#94a3b8; line-height:1.45; border-top:1px solid rgba(255,255,255,0.08); padding-top:8px;" id="vInfoExtra"></div>
+        </div>
+
+        <div class="v-hint">🖱️ Chuột trái: Xoay 360° &nbsp;|&nbsp; Cuộn chuột: Phóng to / Thu nhỏ &nbsp;|&nbsp; Space: Tạm dừng</div>
+        <div class="v-loader" id="vLoader">⏳ Đang nạp mô hình 3D Hiệu Ứng...</div>
+    </div>
+
+    <div class="quick-bar" id="quickBar"></div>
+</div>
+
+<script src="data/ALL_FX.js"></script>
+<script>
+
+let currentCat = 'all';
+let filteredFx = [...ALL_FX];
+let currentPage = 1;
+const PER_PAGE = 60;
+let activeFx = null;
+
+// ================= GALLERY =================
+function setCat(cat, btn) {
+    currentCat = cat;
+    currentPage = 1;
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    applyFilters();
+}
+
+function applyFilters() {
+    const q = document.getElementById('searchInput').value.toLowerCase().trim();
+    filteredFx = ALL_FX.filter(e => {
+        if (currentCat !== 'all' && e.category !== currentCat) return false;
+        if (!q) return true;
+        return e.display_name.toLowerCase().includes(q)
+            || e.mesh_name.toLowerCase().includes(q)
+            || e.poke_name.toLowerCase().includes(q)
+            || e.upk.toLowerCase().includes(q);
+    });
+    currentPage = 1;
+    renderGrid();
+}
+
+function renderGrid() {
+    const total = filteredFx.length;
+    const totalPages = Math.max(1, Math.ceil(total / PER_PAGE));
+    if (currentPage > totalPages) currentPage = totalPages;
+    const start = (currentPage - 1) * PER_PAGE;
+    const end = Math.min(total, start + PER_PAGE);
+    const slice = filteredFx.slice(start, end);
+
+    document.getElementById('statusText').textContent =
+        `Đang hiển thị ${total === 0 ? 0 : start + 1} – ${end} / ${total.toLocaleString()} hiệu ứng 3D (Trang ${currentPage}/${totalPages})`;
+
+    const grid = document.getElementById('fxGrid');
+    if (!slice.length) {
+        grid.innerHTML = '<div style="grid-column:1/-1; text-align:center; padding:50px; color:#64748b;">Không tìm thấy hiệu ứng 3D nào phù hợp.</div>';
+        document.getElementById('paginationBar').innerHTML = '';
+        return;
+    }
+
+    grid.innerHTML = slice.map(e => `
+        <div class="card" onclick="openViewer('${e.fx_id}')">
+            <div class="thumb">
+                <img src="${e.preview_rel}" alt="${e.display_name}" loading="lazy">
+                <span class="cat-tag">${e.cat_label}</span>
+                <span class="vfx-badge">3D VFX</span>
+            </div>
+            <div class="card-body">
+                <div class="fx-title" title="${e.mesh_name}">${e.display_name}</div>
+                <div class="fx-poke">⚡ Pokémon: ${e.poke_name}</div>
+                <div class="fx-meta">
+                    <span>${e.tris.toLocaleString()} tris</span>
+                    <span>${e.glb_size_kb} KB</span>
+                </div>
+            </div>
+        </div>
+    `).join('');
+
+    renderPagination(totalPages);
+}
+
+function renderPagination(totalPages) {
+    const bar = document.getElementById('paginationBar');
+    if (totalPages <= 1) { bar.innerHTML = ''; return; }
+    let html = `<button class="page-btn" onclick="goPage(${currentPage - 1})" ${currentPage === 1 ? 'disabled' : ''}>◀ Trước</button>`;
+    const pages = new Set([1, totalPages]);
+    for (let i = Math.max(1, currentPage - 2); i <= Math.min(totalPages, currentPage + 2); i++) pages.add(i);
+    const sorted = Array.from(pages).sort((a,b) => a - b);
+    let prev = 0;
+    for (const p of sorted) {
+        if (prev && p - prev > 1) html += '<span style="color:#64748b; padding:0 4px;">…</span>';
+        html += `<button class="page-btn ${p === currentPage ? 'active' : ''}" onclick="goPage(${p})">${p}</button>`;
+        prev = p;
+    }
+    html += `<button class="page-btn" onclick="goPage(${currentPage + 1})" ${currentPage === totalPages ? 'disabled' : ''}>Sau ▶</button>`;
+    bar.innerHTML = html;
+}
+
+function goPage(p) {
+    currentPage = p;
+    renderGrid();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ================= NATIVE WEBGL 3D VFX ENGINE =================
+let gl = null;
+let progMesh = null, progSpark = null, progRing = null;
+let meshGPU = null, sparkBuf = null, ringBuf = null;
+let rafId = null;
+
+let camYaw = 0.6, camPitch = 0.35, camDist = 4.2;
+let isDrag = false, lastX = 0, lastY = 0;
+let autoRot = true, additiveMode = true, wireMode = false, showSparks = true, paused = false;
+let animMode = 'combo', animSpeed = 1.0, animTime = 0;
+let customTint = null;
+let lastFrameT = 0;
+const glbCache = new Map();
+
+function initWebGL() {
+    if (gl) return;
+    const canvas = document.getElementById('glCanvas');
+    gl = canvas.getContext('webgl', { antialias: true, alpha: true });
+    if (!gl) { alert('Trình duyệt không hỗ trợ WebGL!'); return; }
+
+    const vsMesh = `
+        attribute vec3 aPos;
+        attribute vec3 aNorm;
+        attribute vec2 aUV;
+        uniform mat4 uMVP;
+        uniform mat4 uModel;
+        uniform vec2 uUVOff;
+        varying vec2 vUV;
+        varying vec3 vNorm;
+        void main() {
+            vUV = aUV + uUVOff;
+            vNorm = normalize(mat3(uModel) * aNorm);
+            gl_Position = uMVP * vec4(aPos, 1.0);
+        }
+    `;
+    const fsMesh = `
+        precision mediump float;
+        uniform sampler2D uTex;
+        uniform vec3 uTint;
+        uniform float uGlow;
+        uniform int uAdditive;
+        uniform int uWire;
+        varying vec2 vUV;
+        varying vec3 vNorm;
+        void main() {
+            if (uWire == 1) {
+                gl_FragColor = vec4(uTint * 1.25, 0.9);
+                return;
+            }
+            vec4 tex = texture2D(uTex, vUV);
+            float lum = max(max(tex.r, tex.g), tex.b);
+            vec3 lightDir = normalize(vec3(0.5, 0.9, 0.7));
+            float diff = 0.55 + 0.45 * abs(dot(normalize(vNorm), lightDir));
+            if (uAdditive == 1) {
+                vec3 col = (tex.rgb * 0.72 + uTint * 0.58 * (0.4 + 0.6 * lum)) * uGlow;
+                float alpha = clamp(max(tex.a, lum) * 0.88, 0.12, 0.96);
+                gl_FragColor = vec4(col, alpha);
+            } else {
+                vec3 col = tex.rgb * mix(vec3(1.0), uTint, 0.35) * diff * uGlow;
+                gl_FragColor = vec4(col, max(tex.a, 0.85));
+            }
+        }
+    `;
+
+    const vsSpark = `
+        attribute vec3 aPos;
+        attribute float aPhase;
+        uniform mat4 uVP;
+        uniform float uTime;
+        uniform float uBurst;
+        varying float vAlpha;
+        void main() {
+            float t = mod(uTime * 0.85 + aPhase, 1.0);
+            float ang = aPhase * 6.2831 + uTime * 1.4;
+            float r = (0.55 + t * 1.65) * uBurst;
+            vec3 p = vec3(cos(ang) * r + aPos.x * 0.35, aPos.y + sin(t * 3.14159) * 1.2 - 0.35, sin(ang) * r + aPos.z * 0.35);
+            vAlpha = sin(t * 3.14159);
+            gl_Position = uVP * vec4(p, 1.0);
+            gl_PointSize = 3.5 + 5.5 * vAlpha;
+        }
+    `;
+    const fsSpark = `
+        precision mediump float;
+        uniform vec3 uTint;
+        varying float vAlpha;
+        void main() {
+            vec2 c = gl_PointCoord - vec2(0.5);
+            float d = length(c);
+            if (d > 0.5) discard;
+            float g = pow(1.0 - d * 2.0, 1.8);
+            gl_FragColor = vec4(uTint * 1.35 + vec3(0.35), g * vAlpha * 0.9);
+        }
+    `;
+
+    const vsRing = `
+        attribute vec3 aPos;
+        uniform mat4 uVP;
+        void main() { gl_Position = uVP * vec4(aPos, 1.0); }
+    `;
+    const fsRing = `
+        precision mediump float;
+        uniform vec3 uTint;
+        uniform float uAlpha;
+        void main() { gl_FragColor = vec4(uTint, uAlpha); }
+    `;
+
+    progMesh = makeProg(vsMesh, fsMesh);
+    progSpark = makeProg(vsSpark, fsSpark);
+    progRing = makeProg(vsRing, fsRing);
+
+    // 140 3D sparks
+    const spData = new Float32Array(140 * 4);
+    for (let i = 0; i < 140; i++) {
+        spData[i*4]   = (Math.random() - 0.5) * 1.5;
+        spData[i*4+1] = (Math.random() - 0.5) * 1.6;
+        spData[i*4+2] = (Math.random() - 0.5) * 1.5;
+        spData[i*4+3] = Math.random();
+    }
+    sparkBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, sparkBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, spData, gl.STATIC_DRAW);
+
+    // Magic pedestal rings
+    const ringPts = [];
+    for (const rad of [1.25, 1.65]) {
+        for (let i = 0; i <= 64; i++) {
+            const a = (i / 64) * Math.PI * 2;
+            ringPts.push(Math.cos(a) * rad, -1.25, Math.sin(a) * rad);
+        }
+    }
+    ringBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, ringBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(ringPts), gl.STATIC_DRAW);
+
+    // OrbitControls mouse & touch
+    canvas.addEventListener('mousedown', e => { isDrag = true; lastX = e.clientX; lastY = e.clientY; });
+    window.addEventListener('mouseup', () => isDrag = false);
+    window.addEventListener('mousemove', e => {
+        if (!isDrag) return;
+        camYaw += (e.clientX - lastX) * 0.008;
+        camPitch = Math.max(-1.45, Math.min(1.45, camPitch + (e.clientY - lastY) * 0.008));
+        lastX = e.clientX; lastY = e.clientY;
+    });
+    canvas.addEventListener('wheel', e => {
+        e.preventDefault();
+        camDist = Math.max(1.5, Math.min(12.0, camDist + e.deltaY * 0.004));
+    }, { passive: false });
+}
+
+function makeProg(vsSrc, fsSrc) {
+    const vs = gl.createShader(gl.VERTEX_SHADER); gl.shaderSource(vs, vsSrc); gl.compileShader(vs);
+    const fs = gl.createShader(gl.FRAGMENT_SHADER); gl.shaderSource(fs, fsSrc); gl.compileShader(fs);
+    const p = gl.createProgram(); gl.attachShader(p, vs); gl.attachShader(p, fs); gl.linkProgram(p);
+    return p;
+}
+
+// Minimal mat4 math
+function mat4Persp(fov, aspect, near, far) {
+    const f = 1 / Math.tan(fov / 2), nf = 1 / (near - far);
+    return new Float32Array([f/aspect,0,0,0, 0,f,0,0, 0,0,(far+near)*nf,-1, 0,0,2*far*near*nf,0]);
+}
+function mat4LookAt(eye, ctr, up) {
+    let zx=eye[0]-ctr[0], zy=eye[1]-ctr[1], zz=eye[2]-ctr[2];
+    let zl=Math.hypot(zx,zy,zz)||1; zx/=zl; zy/=zl; zz/=zl;
+    let xx=up[1]*zz-up[2]*zy, xy=up[2]*zx-up[0]*zz, xz=up[0]*zy-up[1]*zx;
+    let xl=Math.hypot(xx,xy,xz)||1; xx/=xl; xy/=xl; xz/=xl;
+    let yx=zy*xz-zz*xy, yy=zz*xx-zx*xz, yz=zx*xy-zy*xx;
+    return new Float32Array([
+        xx,yx,zx,0, xy,yy,zy,0, xz,yz,zz,0,
+        -(xx*eye[0]+xy*eye[1]+xz*eye[2]), -(yx*eye[0]+yy*eye[1]+yz*eye[2]), -(zx*eye[0]+zy*eye[1]+zz*eye[2]), 1
+    ]);
+}
+function mat4Mul(a, b) {
+    const o = new Float32Array(16);
+    for (let i=0;i<4;i++) for (let j=0;j<4;j++)
+        o[j*4+i] = a[i]*b[j*4] + a[4+i]*b[j*4+1] + a[8+i]*b[j*4+2] + a[12+i]*b[j*4+3];
+    return o;
+}
+function mat4TRS(tx, ty, tz, rx, ry, rz, sx, sy, sz) {
+    const cx=Math.cos(rx), sxr=Math.sin(rx), cy=Math.cos(ry), syr=Math.sin(ry), cz=Math.cos(rz), szr=Math.sin(rz);
+    const m = new Float32Array(16);
+    m[0] = (cy*cz)*sx; m[1] = (cy*szr)*sx; m[2] = (-syr)*sx; m[3] = 0;
+    m[4] = (sxr*syr*cz - cx*szr)*sy; m[5] = (sxr*syr*szr + cx*cz)*sy; m[6] = (sxr*cy)*sy; m[7] = 0;
+    m[8] = (cx*syr*cz + sxr*szr)*sz; m[9] = (cx*syr*szr - sxr*cz)*sz; m[10] = (cx*cy)*sz; m[11] = 0;
+    m[12] = tx; m[13] = ty; m[14] = tz; m[15] = 1;
+    return m;
+}
+
+// Parse self-contained GLB
+function parseGLBToGPU(buf) {
+    const dv = new DataView(buf);
+    const jLen = dv.getUint32(12, true);
+    const jsonStr = new TextDecoder().decode(new Uint8Array(buf, 20, jLen));
+    const gltf = JSON.parse(jsonStr);
+    const binOff = 20 + jLen + 8;
+    const bvs = gltf.bufferViews;
+    const accs = gltf.accessors;
+
+    const getView = idx => {
+        const a = accs[idx], bv = bvs[a.bufferView];
+        const off = binOff + (bv.byteOffset || 0) + (a.byteOffset || 0);
+        const ncomp = { SCALAR:1, VEC2:2, VEC3:3, VEC4:4 }[a.type];
+        const cnt = a.count * ncomp;
+        if (a.componentType === 5126) return new Float32Array(buf, off, cnt);
+        if (a.componentType === 5123) return new Uint16Array(buf, off, cnt);
+        if (a.componentType === 5125) return new Uint32Array(buf, off, cnt);
+        return new Float32Array(buf, off, cnt);
+    };
+
+    const prim = gltf.meshes[0].primitives[0];
+    const pos = getView(prim.attributes.POSITION);
+    const norm = getView(prim.attributes.NORMAL);
+    const uv = getView(prim.attributes.TEXCOORD_0);
+    const idx = getView(prim.indices);
+
+    // Build wireframe line indices
+    const wire = new Uint16Array(Math.min(idx.length * 2, 65000));
+    let wi = 0;
+    for (let i = 0; i + 2 < idx.length && wi + 6 <= wire.length; i += 3) {
+        const a = idx[i], b = idx[i+1], c = idx[i+2];
+        if (a < 65535 && b < 65535 && c < 65535) {
+            wire[wi++] = a; wire[wi++] = b;
+            wire[wi++] = b; wire[wi++] = c;
+            wire[wi++] = c; wire[wi++] = a;
+        }
+    }
+
+    const mkBuf = (target, arr) => {
+        const b = gl.createBuffer();
+        gl.bindBuffer(target, b);
+        gl.bufferData(target, arr, gl.STATIC_DRAW);
+        return b;
+    };
+
+    const tex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([255,255,255,255]));
+
+    if (gltf.images && gltf.images.length) {
+        const ibv = bvs[gltf.images[0].bufferView];
+        const imgBytes = new Uint8Array(buf, binOff + (ibv.byteOffset || 0), ibv.byteLength);
+        const blob = new Blob([imgBytes], { type: 'image/png' });
+        const url = URL.createObjectURL(blob);
+        const im = new Image();
+        im.onload = () => {
+            gl.bindTexture(gl.TEXTURE_2D, tex);
+            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+            URL.revokeObjectURL(url);
+        };
+        im.src = url;
+    }
+
+    const idxType = (idx instanceof Uint32Array) ? (gl.getExtension('OES_element_index_uint') ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT) : gl.UNSIGNED_SHORT;
+    const finalIdx = (idxType === gl.UNSIGNED_SHORT && idx instanceof Uint32Array) ? new Uint16Array(idx) : idx;
+
+    return {
+        posBuf: mkBuf(gl.ARRAY_BUFFER, pos),
+        normBuf: mkBuf(gl.ARRAY_BUFFER, norm),
+        uvBuf: mkBuf(gl.ARRAY_BUFFER, uv),
+        idxBuf: mkBuf(gl.ELEMENT_ARRAY_BUFFER, finalIdx),
+        idxCount: finalIdx.length,
+        idxType,
+        wireBuf: mkBuf(gl.ELEMENT_ARRAY_BUFFER, wire.subarray(0, wi)),
+        wireCount: wi,
+        tex
+    };
+}
+
+window.onEffectGlbLoaded = function(fxId, b64) {
+    const bin = atob(b64);
+    const arr = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    glbCache.set(fxId, arr.buffer);
+    if (activeFx && activeFx.fx_id === fxId) {
+        meshGPU = parseGLBToGPU(arr.buffer);
+        document.getElementById('vLoader').classList.remove('show');
+    }
+};
+
+function loadFxGlb(fx) {
+    meshGPU = null;
+    if (glbCache.has(fx.fx_id)) {
+        meshGPU = parseGLBToGPU(glbCache.get(fx.fx_id));
+        document.getElementById('vLoader').classList.remove('show');
+        return;
+    }
+    document.getElementById('vLoader').classList.add('show');
+    const s = document.createElement('script');
+    s.src = fx.js_rel;
+    s.onerror = () => document.getElementById('vLoader').textContent = '❌ Không tải được tệp 3D!';
+    document.body.appendChild(s);
+}
+
+function openViewer(fxId) {
+    const fx = ALL_FX.find(e => e.fx_id === fxId);
+    if (!fx) return;
+    activeFx = fx;
+    document.getElementById('viewerOverlay').classList.add('active');
+    initWebGL();
+
+    document.getElementById('vTitle').textContent = `${fx.display_name} (${fx.cat_label})`;
+    document.getElementById('vSub').textContent = `Mesh: ${fx.mesh_name} | Pokémon: ${fx.poke_name} | ${fx.tris.toLocaleString()} tris | ${fx.glb_size_kb} KB`;
+    const dl = document.getElementById('btnDlGlb');
+    dl.href = fx.glb_rel;
+    dl.download = fx.fx_id + '.glb';
+
+    const psInfo = fx.ps_samples && fx.ps_samples.length ? `<br><b>ParticleSystem:</b> ${fx.ps_samples.join(', ')}` : '';
+    document.getElementById('vInfoExtra').innerHTML =
+        `<b>Gói UPK:</b> ${fx.upk}<br><b>Texture VFX:</b> ${fx.tex_name}${psInfo}`;
+
+    renderQuickBar();
+    loadFxGlb(fx);
+    lastFrameT = performance.now();
+    if (!rafId) rafId = requestAnimationFrame(renderLoop);
+}
+
+function closeViewer() {
+    document.getElementById('viewerOverlay').classList.remove('active');
+    if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+}
+
+function renderQuickBar() {
+    const bar = document.getElementById('quickBar');
+    const idx = filteredFx.findIndex(e => activeFx && e.fx_id === activeFx.fx_id);
+    const start = Math.max(0, idx - 12);
+    const slice = filteredFx.slice(start, start + 30);
+    bar.innerHTML = slice.map(e => `
+        <button class="q-item ${activeFx && e.fx_id === activeFx.fx_id ? 'active' : ''}" onclick="openViewer('${e.fx_id}')">${e.display_name}</button>
+    `).join('');
+}
+
+function setAnimMode(m, btn) {
+    animMode = m;
+    document.querySelectorAll('.anim-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+}
+function setSpeed(sp, btn) {
+    animSpeed = sp;
+    document.querySelectorAll('.speed-row .btn').forEach(b => { if (b.id !== 'btnPause') b.classList.remove('active'); });
+    btn.classList.add('active');
+}
+function togglePause() {
+    paused = !paused;
+    document.getElementById('btnPause').textContent = paused ? '▶️' : '⏸️';
+}
+function setTint(rgb, btn) {
+    customTint = rgb;
+    document.querySelectorAll('.tint-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+}
+function toggleBlend() {
+    additiveMode = !additiveMode;
+    const b = document.getElementById('btnBlend');
+    b.classList.toggle('active', additiveMode);
+    b.textContent = additiveMode ? '✨ Phát Sáng VFX' : '🎨 Đặc / Thực Tế';
+}
+function toggleWire() {
+    wireMode = !wireMode;
+    document.getElementById('btnWire').classList.toggle('active', wireMode);
+}
+function toggleSparks() {
+    showSparks = !showSparks;
+    document.getElementById('btnSparks').classList.toggle('active', showSparks);
+}
+function toggleAutoRot() {
+    autoRot = !autoRot;
+    document.getElementById('btnAutoRot').classList.toggle('active', autoRot);
+}
+function resetCam() { camYaw = 0.6; camPitch = 0.35; camDist = 4.2; }
+
+function renderLoop(now) {
+    rafId = requestAnimationFrame(renderLoop);
+    const dt = Math.min(0.05, (now - lastFrameT) / 1000);
+    lastFrameT = now;
+    if (!paused) {
+        animTime += dt * animSpeed;
+        if (autoRot && !isDrag) camYaw += dt * 0.45;
+    }
+
+    const canvas = document.getElementById('glCanvas');
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.floor(canvas.clientWidth * dpr);
+    const h = Math.floor(canvas.clientHeight * dpr);
+    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+
+    gl.viewport(0, 0, w, h);
+    gl.clearColor(0.02, 0.03, 0.08, 1.0);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.enable(gl.DEPTH_TEST);
+
+    const aspect = w / Math.max(1, h);
+    const proj = mat4Persp(Math.PI / 4, aspect, 0.1, 100.0);
+    const eye = [
+        Math.sin(camYaw) * Math.cos(camPitch) * camDist,
+        Math.sin(camPitch) * camDist,
+        Math.cos(camYaw) * Math.cos(camPitch) * camDist
+    ];
+    const view = mat4LookAt(eye, [0, 0, 0], [0, 1, 0]);
+    const vp = mat4Mul(proj, view);
+
+    const tint = customTint || (activeFx ? [activeFx.tint[0]/255, activeFx.tint[1]/255, activeFx.tint[2]/255] : [0.3, 0.8, 1.0]);
+
+    // Compute live animation transform + UV scroll + glow
+    let mode = animMode;
+    if (mode === 'combo') {
+        const phase = Math.floor((animTime * 0.4) % 4);
+        mode = ['burst', 'vortex', 'pulse', 'uvflow'][phase];
+    }
+
+    let tx = 0, ty = 0, tz = 0, rx = 0, ry = 0, rz = 0, sc = 1.0;
+    let uvU = 0, uvV = 0, glow = 1.25, sparkBurst = 1.0;
+
+    if (mode === 'burst') {
+        const c = (animTime * 0.85) % 1.0;
+        if (c < 0.2) {
+            const k = c / 0.2;
+            sc = 0.35 + 0.95 * (1 - Math.pow(1 - k, 3));
+            glow = 1.0 + 1.1 * k;
+            sparkBurst = 0.6 + 1.1 * k;
+        } else {
+            const k = (c - 0.2) / 0.8;
+            sc = 1.3 - 0.25 * k;
+            ry = k * Math.PI * 1.2;
+            glow = 2.0 - 0.9 * k;
+            sparkBurst = 1.7 - 0.5 * k;
+        }
+        uvV = -animTime * 1.4;
+    } else if (mode === 'vortex') {
+        ry = animTime * 2.4;
+        ty = Math.sin(animTime * 2.8) * 0.16;
+        sc = 1.0 + 0.08 * Math.sin(animTime * 3.5);
+        uvU = animTime * 0.7;
+        uvV = -animTime * 1.1;
+        glow = 1.35 + 0.25 * Math.sin(animTime * 4.0);
+    } else if (mode === 'pulse') {
+        const p = Math.sin(animTime * 4.2);
+        sc = 1.0 + 0.22 * p;
+        rx = Math.sin(animTime * 1.8) * 0.12;
+        glow = 1.3 + 0.55 * Math.max(0, p);
+        uvV = -animTime * 0.8;
+        sparkBurst = 1.0 + 0.45 * Math.max(0, p);
+    } else if (mode === 'uvflow') {
+        uvU = animTime * 0.9;
+        uvV = -animTime * 1.8;
+        ty = Math.sin(animTime * 2.0) * 0.08;
+        glow = 1.45;
+    } else {
+        glow = 1.15;
+    }
+
+    // 1. Draw glowing pedestal rings
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+    gl.useProgram(progRing);
+    gl.uniformMatrix4fv(gl.getUniformLocation(progRing, 'uVP'), false, vp);
+    gl.uniform3fv(gl.getUniformLocation(progRing, 'uTint'), tint);
+    gl.uniform1f(gl.getUniformLocation(progRing, 'uAlpha'), 0.38);
+    gl.bindBuffer(gl.ARRAY_BUFFER, ringBuf);
+    const rLoc = gl.getAttribLocation(progRing, 'aPos');
+    gl.enableVertexAttribArray(rLoc);
+    gl.vertexAttribPointer(rLoc, 3, gl.FLOAT, false, 0, 0);
+    gl.drawArrays(gl.LINE_STRIP, 0, 65);
+    gl.drawArrays(gl.LINE_STRIP, 65, 65);
+
+    // 2. Draw 3D Effect Mesh
+    if (meshGPU) {
+        const model = mat4TRS(tx, ty, tz, rx, ry, rz, sc, sc, sc);
+        const mvp = mat4Mul(vp, model);
+
+        gl.useProgram(progMesh);
+        gl.uniformMatrix4fv(gl.getUniformLocation(progMesh, 'uMVP'), false, mvp);
+        gl.uniformMatrix4fv(gl.getUniformLocation(progMesh, 'uModel'), false, model);
+        gl.uniform2f(gl.getUniformLocation(progMesh, 'uUVOff'), uvU, uvV);
+        gl.uniform3fv(gl.getUniformLocation(progMesh, 'uTint'), tint);
+        gl.uniform1f(gl.getUniformLocation(progMesh, 'uGlow'), glow);
+        gl.uniform1i(gl.getUniformLocation(progMesh, 'uAdditive'), additiveMode ? 1 : 0);
+        gl.uniform1i(gl.getUniformLocation(progMesh, 'uWire'), wireMode ? 1 : 0);
+
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, meshGPU.tex);
+        gl.uniform1i(gl.getUniformLocation(progMesh, 'uTex'), 0);
+
+        const bindA = (name, buf, size) => {
+            const loc = gl.getAttribLocation(progMesh, name);
+            if (loc < 0) return;
+            gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+            gl.enableVertexAttribArray(loc);
+            gl.vertexAttribPointer(loc, size, gl.FLOAT, false, 0, 0);
+        };
+        bindA('aPos', meshGPU.posBuf, 3);
+        bindA('aNorm', meshGPU.normBuf, 3);
+        bindA('aUV', meshGPU.uvBuf, 2);
+
+        if (wireMode) {
+            gl.depthMask(true);
+            gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+            gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, meshGPU.wireBuf);
+            gl.drawElements(gl.LINES, meshGPU.wireCount, gl.UNSIGNED_SHORT, 0);
+        } else if (additiveMode) {
+            gl.depthMask(false);
+            gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+            gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, meshGPU.idxBuf);
+            gl.drawElements(gl.TRIANGLES, meshGPU.idxCount, meshGPU.idxType, 0);
+            gl.depthMask(true);
+        } else {
+            gl.depthMask(true);
+            gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+            gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, meshGPU.idxBuf);
+            gl.drawElements(gl.TRIANGLES, meshGPU.idxCount, meshGPU.idxType, 0);
+        }
+    }
+
+    // 3. Draw 3D Particle Sparks
+    if (showSparks) {
+        gl.depthMask(false);
+        gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+        gl.useProgram(progSpark);
+        gl.uniformMatrix4fv(gl.getUniformLocation(progSpark, 'uVP'), false, vp);
+        gl.uniform1f(gl.getUniformLocation(progSpark, 'uTime'), animTime);
+        gl.uniform1f(gl.getUniformLocation(progSpark, 'uBurst'), sparkBurst);
+        gl.uniform3fv(gl.getUniformLocation(progSpark, 'uTint'), tint);
+        gl.bindBuffer(gl.ARRAY_BUFFER, sparkBuf);
+        const sPos = gl.getAttribLocation(progSpark, 'aPos');
+        const sPh  = gl.getAttribLocation(progSpark, 'aPhase');
+        gl.enableVertexAttribArray(sPos);
+        gl.vertexAttribPointer(sPos, 3, gl.FLOAT, false, 16, 0);
+        gl.enableVertexAttribArray(sPh);
+        gl.vertexAttribPointer(sPh, 1, gl.FLOAT, false, 16, 12);
+        gl.drawArrays(gl.POINTS, 0, 140);
+        gl.depthMask(true);
+    }
+}
+
+document.addEventListener('keydown', e => {
+    if (!document.getElementById('viewerOverlay').classList.contains('active')) return;
+    if (e.key === 'Escape') closeViewer();
+    if (e.key === ' ') { e.preventDefault(); togglePause(); }
+});
+
+renderGrid();
+</script>
+</body>
+</html>
