@@ -30,11 +30,15 @@ namespace PokeMaster.Battle
         private Transform _root;
         private Camera _cam;
         private float _shake;
+        private bool _show;
+        private readonly List<Transform> _rays = new List<Transform>();
         private readonly List<Object> _owned = new List<Object>();
         private Texture2D _orb, _ring, _star;
 
+        /// <summary>A battlefield, or with a negative number the golden stage a new Pokémon is shown on.</summary>
         public void Setup(int field)
         {
+            _show = field < 0;
             _root = new GameObject("BattleStage").transform;
             _root.position = Origin;
             var cam = new GameObject("BattleCamera");
@@ -51,6 +55,28 @@ namespace PokeMaster.Battle
             _ring = Resources.Load<Texture2D>("GameData/ProfileStage/stage_ring_glow");
             _star = Resources.Load<Texture2D>("GameData/Activities/VFX/act_vfx_star") ?? _orb;
 
+            if (_show)
+            {
+                _cam.backgroundColor = new Color(0.10f, 0.04f, 0.01f);
+                var rays = Resources.Load<Texture2D>("GameData/MainHUD_Ref/hud_fx_sunburst") ?? _orb;
+                for (int i = 0; i < 3; i++)
+                {
+                    var q = Quad("Rays", new Vector3(0f, 1.5f, 4f + i * 0.1f), Vector3.one * (i == 2 ? 15f : 13f), Quaternion.identity);
+                    var m = Glow(i == 2 ? SoftLight() : rays, i == 0 ? new Color(1f, 0.55f, 0.12f, 0.55f) : i == 1 ? new Color(0.25f, 0.75f, 1f, 0.22f) : new Color(1f, 0.66f, 0.22f, 0.75f));
+                    m.renderQueue = 1900;
+                    q.GetComponent<Renderer>().sharedMaterial = m;
+                    _rays.Add(q.transform);
+                }
+                for (int i = 0; i < 2; i++)
+                {
+                    var q = Quad("Ring", new Vector3(0f, 0.02f, 0.6f), Vector3.one * (i == 0 ? 7f : 4.6f), Quaternion.Euler(90f, 0f, 0f));
+                    var m = Glow(_ring, new Color(1f, 0.62f, 0.18f, 0.9f));
+                    m.renderQueue = 1901;
+                    q.GetComponent<Renderer>().sharedMaterial = m;
+                }
+                Resize();
+                return;
+            }
             string f = Fields[Mathf.Abs(field) % Fields.Length];
             var floor = Quad("Floor", new Vector3(0f, 0f, 5f), new Vector3(44f, 30f, 1f), Quaternion.Euler(90f, 0f, 0f));
             floor.GetComponent<Renderer>().sharedMaterial = Flat(f == null ? CourtTexture() : Resources.Load<Texture2D>("GameData/Windows/" + f), f == null ? Color.white : new Color(0.78f, 0.78f, 0.82f));
@@ -94,6 +120,22 @@ namespace PokeMaster.Battle
             return m;
         }
 
+        private Texture2D SoftLight()
+        {
+            const int n = 128;
+            var t = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            var px = new Color[n * n];
+            for (int i = 0; i < px.Length; i++)
+            {
+                float d = Mathf.Clamp01(1f - new Vector2(i % n - n / 2f + 0.5f, i / n - n / 2f + 0.5f).magnitude / (n / 2f));
+                px[i] = new Color(1f, 1f, 1f, d * d);
+            }
+            t.SetPixels(px);
+            t.Apply(false, true);
+            _owned.Add(t);
+            return t;
+        }
+
         /// <summary>Dark stadium floor with the lines of a battle court.</summary>
         private Texture2D CourtTexture()
         {
@@ -129,12 +171,27 @@ namespace PokeMaster.Battle
             // The same width of the field is visible on every screen shape
             float half = Mathf.Tan(31f * Mathf.Deg2Rad);
             _cam.fieldOfView = Mathf.Clamp(2f * Mathf.Atan(half / Mathf.Clamp(_cam.aspect, 1.3f, 2.1f)) * Mathf.Rad2Deg, 30f, 52f);
+            if (_show) _cam.fieldOfView = 48f;
             Place();
             if (old != null) { old.Release(); Destroy(old); }
         }
 
         private void Place()
         {
+            if (_show)
+            {
+                // Looks at the middle of the Pokémon, whatever its height
+                float mid = 1f;
+                foreach (var b in bodies.Values) mid = b.height * b.scale * 0.42f;
+                _cam.transform.localPosition = new Vector3(0f, mid + 1.3f, -8f);
+                _cam.transform.localRotation = Quaternion.Euler(9f, 0f, 0f);
+                for (int i = 0; i < _rays.Count; i++)
+                {
+                    _rays[i].localPosition = new Vector3(0f, mid - 0.6f, 4f + i * 0.1f);
+                    _rays[i].localRotation = Quaternion.Euler(0f, 0f, i == 2 ? 0f : Time.unscaledTime * (i == 0 ? 14f : -9f));
+                }
+                return;
+            }
             _cam.transform.localPosition = new Vector3(0f, 6.9f, -8.6f) + (_shake > 0f ? Random.insideUnitSphere * _shake * 0.16f : Vector3.zero);
             _cam.transform.localRotation = Quaternion.Euler(37f, 0f, 0f);
         }

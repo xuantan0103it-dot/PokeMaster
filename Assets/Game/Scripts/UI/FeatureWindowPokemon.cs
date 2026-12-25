@@ -550,6 +550,12 @@ namespace PokeMaster.UI
             if (s.category == "manh_pokemon" && s.name.EndsWith(" Shard"))
             {
                 var pet = PokedexTable.Find(s.name.Substring(0, s.name.Length - 6));
+                if (pet != null && ShardMons.Exists(x => x.pet == pet))
+                {
+                    _shardFocus = pet.petId;
+                    _hud.OpenFeatureWindow("Shard");
+                    return;
+                }
                 if (pet != null)
                 {
                     int need = 10 + PokedexTable.RarityRank(pet.rarity) * 10;

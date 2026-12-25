@@ -86,7 +86,6 @@ namespace PokeMaster.UI
         private AuthenticActivitiesWindow _activitiesWindow;
         private AuthenticSevenDayGiftWindow _sevenDayGiftWindow;
         private AuthenticTeamWindow _teamWindow;
-        private AuthenticShardWindow _shardWindow;
         private AuthenticFeatureWindowBuilder _authenticBuilder;
         private StoryNpcDialogueUI _npcDialogueUI;
 
@@ -1123,12 +1122,6 @@ namespace PokeMaster.UI
             _teamWindow = teamWinGo.AddComponent<AuthenticTeamWindow>();
             _teamWindow.Initialize(GetSprite, _uiFont);
 
-            // 2e. 1:1 Authentic Shard (Zhaohuan) Summon Window
-            var shardWinGo = new GameObject("AuthenticShardOverlayRoot");
-            shardWinGo.transform.SetParent(transform, false);
-            _shardWindow = shardWinGo.AddComponent<AuthenticShardWindow>();
-            _shardWindow.Initialize(GetSprite, _uiFont);
-
             // 3. Interactive 3D Map Story NPC Dialogue Overlay
             var npcUiGo = new GameObject("StoryNpcDialogueManager");
             npcUiGo.transform.SetParent(transform, false);
@@ -1530,15 +1523,6 @@ namespace PokeMaster.UI
                 if (teamEntry != null && teamEntry.redDot != null)
                     teamEntry.redDot.SetActive(false);
                 _teamWindow.OpenTeam();
-                return;
-            }
-            if (string.Equals(featureId, "Shard", StringComparison.OrdinalIgnoreCase) && _shardWindow != null)
-            {
-                if (modalOverlay != null) modalOverlay.SetActive(false);
-                var shardEntry = featureIcons.Find(e => string.Equals(e.featureId, featureId, StringComparison.OrdinalIgnoreCase));
-                if (shardEntry != null && shardEntry.redDot != null)
-                    shardEntry.redDot.SetActive(false);
-                _shardWindow.OpenShardWindow();
                 return;
             }
 

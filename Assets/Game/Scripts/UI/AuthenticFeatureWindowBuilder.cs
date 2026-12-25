@@ -112,6 +112,7 @@ namespace PokeMaster.UI
                 case "Backpack": case "Berry": Backpack(); break;
                 case "Monster": Monster(); break;
                 case "Computer": Warehouse(); break;
+                case "Shard": ShardWindow(); break;
                 case "Stamina": StaminaShop(); break;
                 case "Fishing": Fishing(); break;
                 case "TetFestival": TetInvitation(); break;
@@ -172,6 +173,7 @@ namespace PokeMaster.UI
         {
             if (_stageView != null) Pokedex3DStageController.Instance?.SetStageActive(false);
             _stageView = null;
+            _summoned = null;
             DropLineUp();
         }
 
